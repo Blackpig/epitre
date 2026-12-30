@@ -8,6 +8,7 @@ use BlackpigCreatif\Epitre\Tests\Fixtures\TestConfirmationMarkdownTemplate;
 use BlackpigCreatif\Epitre\Tests\Fixtures\TestConfirmationTemplate;
 use BlackpigCreatif\Epitre\Tests\Fixtures\TestConfirmationTranslatedSubjectTemplate;
 use BlackpigCreatif\Epitre\Tests\Fixtures\TestConfirmationWithLayoutTemplate;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 
 beforeEach(function () {
@@ -195,6 +196,60 @@ it('prefers a stored subject over the template default subject', function () {
     ]);
 
     expect((new TestConfirmationMailable('Alice', 'Hello'))->envelope()->subject)->toBe('Stored English subject');
+});
+
+it('never uses text stored in another language', function (array $subject, array $body) {
+    app()->forgetInstance(Epitre::class);
+    app()->singleton(Epitre::class);
+    app(Epitre::class)->register(TestConfirmationTranslatedSubjectTemplate::class);
+
+    DB::table('epitre_email_templates')->insert([
+        'key' => 'test.confirmation',
+        'subject' => json_encode($subject),
+        'body' => json_encode($body),
+    ]);
+
+    app()->setLocale('fr');
+    $mailable = new TestConfirmationMailable('Alice', 'Hello');
+
+    expect($mailable->envelope()->subject)->toBe('Merci')
+        ->and($mailable->content()->view)->toBe('mail.epitre.test-confirmation')
+        ->and($mailable->content()->htmlString)->toBeNull();
+})->with([
+    'missing' => [['en' => 'Stored'], ['en' => '<p>Stored</p>']],
+    'null' => [['en' => 'Stored', 'fr' => null], ['en' => '<p>Stored</p>', 'fr' => null]],
+    'empty' => [['en' => 'Stored', 'fr' => ''], ['en' => '<p>Stored</p>', 'fr' => '<p></p>']],
+]);
+
+it('reads text stored by Epitre 3', function () {
+    DB::table('epitre_email_templates')->insert([
+        'key' => 'test.confirmation',
+        'subject' => '{"en":"Thanks {name}","fr":"\\u00c0 bient\\u00f4t {name}"}',
+        'body' => '{"en":"<p>Hello<\\/p>","fr":"<p>Bonjour {name}<\\/p>"}',
+    ]);
+
+    app()->setLocale('fr');
+    $mailable = new TestConfirmationMailable('Alice', 'Hello');
+
+    expect($mailable->envelope()->subject)->toBe('À bientôt Alice')
+        ->and($mailable->content()->htmlString)->toBe('<p>Bonjour Alice</p>');
+});
+
+it('uses the language set on the mailable', function () {
+    View::addLocation(dirname(__DIR__) . '/views');
+    app()->forgetInstance(Epitre::class);
+    app()->singleton(Epitre::class);
+    app(Epitre::class)->register(TestConfirmationWithLayoutTemplate::class);
+
+    EmailTemplate::factory()->create([
+        'key' => 'test.confirmation',
+        'subject' => ['en' => 'Hello', 'fr' => 'Bonjour'],
+        'body' => ['en' => '<p>Hello {name}</p>', 'fr' => '<p>Bonjour {name}</p>'],
+    ]);
+
+    expect((new TestConfirmationMailable('Alice', 'Hello'))->locale('fr')->render())
+        ->toContain('Bonjour Alice')
+        ->not->toContain('Hello Alice');
 });
 
 // Escaping

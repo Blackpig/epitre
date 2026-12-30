@@ -29,7 +29,7 @@ trait HasEpitreTemplate
         $record = EmailTemplate::where('key', $this->epitreKey)->first();
         $locale = app()->getLocale();
 
-        $storedBody = $record?->getTranslation('body', $locale, false);
+        $storedBody = $record?->body->in($locale, fallback: false);
 
         if ($record && ! empty($storedBody)) {
             // strtr() replaces in one pass, so a value containing a token isn't replaced again.
@@ -51,7 +51,7 @@ trait HasEpitreTemplate
 
     private function resolveSubject(?EpitreTemplate $template, ?EmailTemplate $record, string $locale): string
     {
-        $storedSubject = $record?->getTranslation('subject', $locale, false);
+        $storedSubject = $record?->subject->in($locale, fallback: false);
 
         if ($record && ! empty($storedSubject) && $template) {
             return strtr($storedSubject, array_map($this->tokenAsText(...), $template->resolve($this->epitreData())));

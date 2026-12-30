@@ -18,12 +18,9 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use LaraZeus\SpatieTranslatable\Resources\Concerns\Translatable;
 
 class EmailTemplateResource extends Resource
 {
-    use Translatable;
-
     protected static ?string $model = EmailTemplate::class;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-envelope';
@@ -51,7 +48,8 @@ class EmailTemplateResource extends Resource
                         TextInput::make('subject')
                             ->label('Subject')
                             ->nullable()
-                            ->columnSpanFull(),
+                            ->columnSpanFull()
+                            ->localised(),
 
                         RichEditor::make('body')
                             ->label('Body')
@@ -68,7 +66,8 @@ class EmailTemplateResource extends Resource
                                 'redo',
                             ])
                             ->nullable()
-                            ->columnSpanFull(),
+                            ->columnSpanFull()
+                            ->localised(),
                     ]),
 
                 Section::make()
@@ -101,7 +100,7 @@ class EmailTemplateResource extends Resource
 
                 TextColumn::make('status')
                     ->label('Status')
-                    ->state(fn (EmailTemplate $record): string => $record->exists ? 'Customised' : 'Using default')
+                    ->state(fn (EmailTemplate $record): string => $record->isCustomised() ? 'Customised' : 'Using default')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'Customised' => 'success',
@@ -121,7 +120,7 @@ class EmailTemplateResource extends Resource
                     ->label('Reset to default')
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('danger')
-                    ->visible(fn (EmailTemplate $record): bool => $record->exists)
+                    ->visible(fn (EmailTemplate $record): bool => $record->isCustomised())
                     ->requiresConfirmation()
                     ->modalHeading('Reset to default?')
                     ->modalDescription('This will delete your saved changes and restore the Blade view default. This cannot be undone.')
