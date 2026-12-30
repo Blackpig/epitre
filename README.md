@@ -261,9 +261,29 @@ public function defaultSubject(): string
 }
 ```
 
-**Body:** If a DB record exists with a body for the current locale, it is rendered as an HTML string with tokens replaced. If a `$layout` is set on the template, the resolved HTML is passed to the layout view as `$body` instead. Otherwise the body is returned as a raw `htmlString` with no wrapping. If no DB record exists, the Blade view is rendered via `Content(view: ...)` (or `Content(markdown: ...)` when the template sets `$markdown = true`) with `epitreData()` passed as view data.
+**Body:** If a DB record exists with a body for the current locale, it is rendered as an HTML string with tokens replaced by their escaped values. If a `$layout` is set on the template, the resolved HTML is passed to the layout view as `$body` instead. Otherwise the body is returned as a raw `htmlString` with no wrapping. If no DB record exists, the Blade view is rendered via `Content(view: ...)` (or `Content(markdown: ...)` when the template sets `$markdown = true`) with `epitreData()` passed as view data.
 
 This means your Blade view is always the working default. Editors only override when they want to.
+
+### Token values are escaped
+
+Values returned by `resolve()` are treated as plain text. In the body they are HTML-escaped and line breaks become `<br>`, so a name typed into a public form can't add links or markup to your email. In the subject they are used as plain text on one line.
+
+If a value is HTML you built yourself and it is already safe, return an `HtmlString`:
+
+```php
+use Illuminate\Support\HtmlString;
+
+public function resolve(array $data): array
+{
+    return [
+        '{name}'  => $data['name'],                                  // escaped
+        '{items}' => new HtmlString($this->itemsTable($data['order'])), // used as it is
+    ];
+}
+```
+
+Escape any user input inside that HTML yourself, with `e()`. The Blade view used by default is not affected: `{{ }}` escapes there as usual.
 
 ---
 
