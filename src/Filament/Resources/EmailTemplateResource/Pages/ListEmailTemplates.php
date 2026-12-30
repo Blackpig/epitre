@@ -9,12 +9,9 @@ use BlackpigCreatif\Epitre\Support\EpitreTemplate;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use LaraZeus\SpatieTranslatable\Resources\Pages\ListRecords\Concerns\Translatable;
 
 class ListEmailTemplates extends ListRecords
 {
-    use Translatable;
-
     protected static string $resource = EmailTemplateResource::class;
 
     protected function getHeaderActions(): array
@@ -28,7 +25,7 @@ class ListEmailTemplates extends ListRecords
             return parent::getTableRecordKey($record);
         }
 
-        return (string) $record->key;
+        return (string) $record->getAttribute('key');
     }
 
     protected function resolveTableRecord(?string $key): Model | array | null

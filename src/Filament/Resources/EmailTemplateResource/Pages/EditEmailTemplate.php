@@ -4,16 +4,13 @@ namespace BlackpigCreatif\Epitre\Filament\Resources\EmailTemplateResource\Pages;
 
 use BlackpigCreatif\Epitre\Filament\Resources\EmailTemplateResource;
 use BlackpigCreatif\Epitre\Models\EmailTemplate;
+use BlackpigCreatif\Truchement\Filament\PageLocaleSwitcher;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
-use LaraZeus\SpatieTranslatable\Actions\LocaleSwitcher;
-use LaraZeus\SpatieTranslatable\Resources\Pages\EditRecord\Concerns\Translatable;
 use Livewire\Attributes\Locked;
 
 class EditEmailTemplate extends EditRecord
 {
-    use Translatable;
-
     protected static string $resource = EmailTemplateResource::class;
 
     #[Locked]
@@ -22,7 +19,7 @@ class EditEmailTemplate extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            LocaleSwitcher::make(),
+            PageLocaleSwitcher::make(),
         ];
     }
 
@@ -41,16 +38,17 @@ class EditEmailTemplate extends EditRecord
             : $this->resolveRecord($this->templateKey);
     }
 
-    // The plugin's version fills the form from the first locale that has a subject, but the
-    // switcher starts on the default one, so the edit is saved to the wrong locale and lost.
-    protected function getDefaultTranslatableLocale(): string
+    // Filament calls update(), which does nothing on a template that has no saved row yet.
+    protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        return static::getResource()::getDefaultTranslatableLocale();
+        $record->fill($data)->save();
+
+        return $record;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        if (! $this->getRecord()->key) {
+        if (! $this->getRecord()->getAttribute('key')) {
             $data['key'] = $this->templateKey;
         }
 

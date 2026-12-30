@@ -4,6 +4,7 @@ namespace BlackpigCreatif\Epitre\Tests;
 
 use BlackpigCreatif\Epitre\EpitreServiceProvider;
 use BlackpigCreatif\Epitre\Tests\Fixtures\TestPanelProvider;
+use BlackpigCreatif\Truchement\TruchementServiceProvider;
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
 use Filament\Actions\ActionsServiceProvider;
@@ -17,7 +18,6 @@ use Filament\Tables\TablesServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use LaraZeus\SpatieTranslatable\SpatieTranslatableServiceProvider;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\Concerns\WithWorkbench;
 use Orchestra\Testbench\TestCase as Orchestra;
@@ -55,10 +55,10 @@ class TestCase extends Orchestra
             LivewireServiceProvider::class,
             NotificationsServiceProvider::class,
             SchemasServiceProvider::class,
-            SpatieTranslatableServiceProvider::class,
             SupportServiceProvider::class,
             TablesServiceProvider::class,
             TestPanelProvider::class,
+            TruchementServiceProvider::class,
             WidgetsServiceProvider::class,
         ];
 
@@ -71,6 +71,7 @@ class TestCase extends Orchestra
     {
         $app['config']->set('database.default', 'testing');
         $app['config']->set('app.key', 'base64:' . base64_encode(random_bytes(32)));
+        $app['config']->set('truchement.locales', ['en' => 'English', 'fr' => 'Français']);
     }
 
     protected function defineDatabaseMigrations(): void

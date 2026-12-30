@@ -3,14 +3,19 @@
 namespace BlackpigCreatif\Epitre\Models;
 
 use BlackpigCreatif\Epitre\Database\Factories\EmailTemplateFactory;
+use BlackpigCreatif\Truchement\Casts\AsLocalised;
+use BlackpigCreatif\Truchement\Localised;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Translatable\HasTranslations;
 
+/**
+ * @property string $key
+ * @property Localised $subject
+ * @property Localised $body
+ */
 class EmailTemplate extends Model
 {
     use HasFactory;
-    use HasTranslations;
 
     protected $table = 'epitre_email_templates';
 
@@ -20,7 +25,18 @@ class EmailTemplate extends Model
         'body',
     ];
 
-    public array $translatable = ['subject', 'body'];
+    protected function casts(): array
+    {
+        return [
+            'subject' => AsLocalised::class,
+            'body' => AsLocalised::class,
+        ];
+    }
+
+    public function isCustomised(): bool
+    {
+        return ! $this->subject->isEmpty() || ! $this->body->isEmpty();
+    }
 
     public function getRouteKeyName(): string
     {

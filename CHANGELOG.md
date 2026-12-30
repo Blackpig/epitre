@@ -2,6 +2,34 @@
 
 All notable changes to `epitre` will be documented in this file.
 
+## Unreleased (v4.0.0)
+
+Translations now use `blackpig-creatif/truchement`. Epitre no longer needs lara-zeus/spatie-translatable or spatie/laravel-translatable. Stored templates keep their format, so there is no migration.
+
+### Changed
+
+- **Breaking:** PHP 8.4 and Laravel 12 or 13 are required.
+- **Breaking:** `EpitrePlugin` no longer registers the lara-zeus plugin.
+- **Breaking:** `EmailTemplate` no longer uses spatie's `HasTranslations`. `subject` and `body` are `Localised` objects.
+- The editor holds every language at once. Each field has its own language button, and the "Editing language" menu switches the whole page.
+- A template counts as customised only when a subject or body is stored in at least one language. Before, saving an empty form was enough.
+
+### Fixed
+
+- A body that an editor emptied (stored as `<p></p>`) sent a blank email. It now uses the Blade default.
+
+### Upgrading from v3
+
+1. Require `blackpig-creatif/epitre:^4.0`.
+2. Set your languages in `config/truchement.php`: `php artisan vendor:publish --tag="truchement-config"`, then `'locales' => ['en' => 'English', 'fr' => 'Français']`. If you leave it null, `app.locales` still works but logs a warning.
+3. **If another package or resource in the panel uses lara-zeus** (Sceau does), register `SpatieTranslatablePlugin` in the panel yourself, with its locales, and require `lara-zeus/spatie-translatable` in your own `composer.json`. Epitre 3 did both for you.
+4. Replace calls on `EmailTemplate`:
+   - `getTranslation('subject', 'fr', false)` becomes `subject->in('fr', fallback: false)`
+   - `getTranslations('subject')` becomes `subject->all()`
+   - `setTranslation('subject', 'fr', $text)` becomes `subject = ['fr' => $text]`
+5. If you extended the resource or its pages, remove the lara-zeus `Translatable` traits and `LocaleSwitcher`, and call `->localised()` on any translated field you added. Truchement's `PageLocaleSwitcher` replaces `LocaleSwitcher`.
+6. In tests, fill `data.subject._t.fr` rather than setting `activeLocale`.
+
 ## v3.0.1 - 2026-12-30
 
 ### Fixed

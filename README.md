@@ -1,9 +1,9 @@
 # Epitre
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/blackpig/epitre.svg?style=flat-square)](https://packagist.org/packages/blackpig/epitre)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/blackpig-creatif/epitre.svg?style=flat-square)](https://packagist.org/packages/blackpig-creatif/epitre)
 [![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/blackpig/epitre/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/blackpig/epitre/actions?query=workflow%3Arun-tests+branch%3Amain)
 [![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/blackpig/epitre/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/blackpig/epitre/actions?query=workflow%3A"Fix+PHP+code+styling"+branch%3Amain)
-[![Total Downloads](https://img.shields.io/packagist/dt/blackpig/epitre.svg?style=flat-square)](https://packagist.org/packages/blackpig/epitre)
+[![Total Downloads](https://img.shields.io/packagist/dt/blackpig-creatif/epitre.svg?style=flat-square)](https://packagist.org/packages/blackpig-creatif/epitre)
 
 An editable email copy layer for Laravel Mailables, managed through a Filament v5 panel.
 
@@ -11,11 +11,11 @@ Epitre sits between your Mailable classes and their output. Each template has a 
 
 ## Requirements
 
-- PHP 8.2+
-- Laravel 11+
-- Filament 5.0+
-- `spatie/laravel-translatable`
-- `lara-zeus/spatie-translatable` (Filament translatable plugin)
+- PHP 8.4
+- Laravel 12 or 13
+- Filament 5
+
+Translations are handled by [`blackpig-creatif/truchement`](https://github.com/Blackpig/truchement), which is installed with Epitre. Upgrading from v3? See the upgrade notes in the [CHANGELOG](CHANGELOG.md).
 
 ---
 
@@ -45,7 +45,18 @@ public function panel(Panel $panel): Panel
 }
 ```
 
-Epitre will register `SpatieTranslatablePlugin` automatically if it is not already present. It reads your locale list from `config('app.locales')` if that key exists (expected format: `['en' => 'English', 'fr' => 'Francais']`), falling back to `app()->getLocale()`.
+List the languages editors can write in. Publish Truchement's config and set `locales`:
+
+```bash
+php artisan vendor:publish --tag="truchement-config"
+```
+
+```php
+// config/truchement.php
+'locales' => ['en' => 'English', 'fr' => 'Français'],
+```
+
+Without it, Epitre offers the languages in `config('app.locales')` if that exists, otherwise only the app's own locale. See [Translation](#translation).
 
 ---
 
@@ -143,7 +154,28 @@ class ContactConfirmation extends Mailable
 }
 ```
 
-The trait provides `envelope()` and `content()`. Do not implement those methods yourself.
+The trait provides `envelope()` and `content()`.
+
+To set a reply-to address, tags or anything else on the envelope, alias the trait's method and add to what it returns:
+
+```php
+use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Envelope;
+
+class ContactConfirmation extends Mailable
+{
+    use HasEpitreTemplate {
+        envelope as epitreEnvelope;
+    }
+
+    public function envelope(): Envelope
+    {
+        return $this->epitreEnvelope()->replyTo([
+            new Address('jane@example.com', 'Jane Doe'),
+        ]);
+    }
+}
+```
 
 ---
 
@@ -261,7 +293,9 @@ public function defaultSubject(): string
 }
 ```
 
-**Body:** If a DB record exists with a body for the current locale, it is rendered as an HTML string with tokens replaced by their escaped values. If a `$layout` is set on the template, the resolved HTML is passed to the layout view as `$body` instead. Otherwise the body is returned as a raw `htmlString` with no wrapping. If no DB record exists, the Blade view is rendered via `Content(view: ...)` (or `Content(markdown: ...)` when the template sets `$markdown = true`) with `epitreData()` passed as view data.
+**Body:** If a DB record exists with a body for the current locale, it is rendered as an HTML string with tokens replaced by their escaped values. If a `$layout` is set on the template, the resolved HTML is passed to the layout view as `$body` instead. Otherwise the body is returned as a raw `htmlString` with no wrapping. If there is no stored body for that locale, the Blade view is rendered via `Content(view: ...)` (or `Content(markdown: ...)` when the template sets `$markdown = true`) with `epitreData()` passed as view data.
+
+Text stored in one language is never used for another. An empty editor counts as no stored body, even though it saves `<p></p>`.
 
 This means your Blade view is always the working default. Editors only override when they want to.
 
@@ -309,7 +343,7 @@ The `$tokens` array is informational only. It is displayed in the Filament edito
 
 ### Layouts
 
-When editors save content through the Filament panel, Epitre renders it as HTML with tokens replaced. Without a layout, this is returned as a raw `htmlString` — no wrapping, no styling.
+When editors save content through the Filament panel, Epitre renders it as HTML with tokens replaced. Without a layout, this is returned as a raw `htmlString`, with no wrapping, no styling.
 
 If your emails use a mail layout (Laravel's `<x-mail::message>`, a custom component, or any Blade view), set `$layout` on the template to a Blade view path. Epitre will render that view with two variables available: `$body` (the resolved HTML) and everything from `epitreData()`.
 
@@ -331,7 +365,7 @@ Create the layout view:
 </x-mail::message>
 ```
 
-Epitre renders layout views through Laravel's mail rendering pipeline, which is the only way `<x-mail::message>` and related components are available. This pipeline also inlines CSS from your mail theme into the output, which is necessary for email client compatibility. Your stored HTML body is output raw via `{!! $body !!}` — nothing is converted to or processed as Markdown. The pipeline name is a Laravel implementation detail you do not need to think about.
+Epitre renders layout views through Laravel's mail rendering pipeline, which is the only way `<x-mail::message>` and related components are available. This pipeline also inlines CSS from your mail theme into the output, which is necessary for email client compatibility. Your stored HTML body is output raw via `{!! $body !!}`. Nothing is converted to or processed as Markdown. The pipeline name is a Laravel implementation detail you do not need to think about.
 
 The `$layout` only applies when a DB record exists. The `$view` default continues to use its own layout as normal.
 
@@ -345,29 +379,37 @@ Registering `EpitrePlugin` adds an **Email Templates** resource to your panel.
 
 | Status | Meaning |
 |--------|---------|
-| Using default | No DB record exists, Blade view is active |
-| Customised | A DB record overrides the subject and/or body |
+| Using default | Nothing is stored in any language, Blade view is active |
+| Customised | A subject or body is stored in at least one language |
 
-**Edit view** lets editors set the subject and body per locale. The sidebar shows the available tokens for that template. Saving creates or updates the DB record. Leaving a field empty falls back to the Blade view default.
+**Edit view** lets editors set the subject and body per locale. The sidebar shows the available tokens for that template. Saving creates or updates the DB record. Leaving a field empty in a language uses the default for that language.
 
-**Reset to default** (visible only when a DB record exists) deletes the record and restores the Blade view default. Requires confirmation.
+**Reset to default** (visible only when a template is customised) deletes the record and restores the Blade view default. Requires confirmation.
 
 ---
 
 ## Translation
 
-Subject and body are stored as translatable JSON columns via `spatie/laravel-translatable`. The Filament editor uses the locale switcher from `lara-zeus/spatie-translatable` to manage per-locale content.
+Subject and body are stored as JSON, one value per language: `{"en": "...", "fr": "..."}`. Every language is in the form at once. Editors switch one field with the button on it, or the whole page with the "Editing language" menu.
 
-Configure your available locales in `config/app.php`:
+The list comes from `truchement.locales`, as `code => label`. If your app already has a list of its languages, use it there:
 
 ```php
-'locales' => [
-    'en' => 'English',
-    'fr' => 'Francais',
-],
+// config/truchement.php
+'locales' => App\Enums\Language::options(),
 ```
 
-Epitre reads this at boot time to configure the translatable plugin. If you are already registering `SpatieTranslatablePlugin` yourself with locales set, Epitre will not overwrite them.
+The form opens in Truchement's default language (`truchement.default`, or `app.fallback_locale` when that is null). Text stored in a language you later remove from the list is kept.
+
+In code, `subject` and `body` are Truchement `Localised` objects:
+
+```php
+$template->subject->in('fr', fallback: false); // null when nothing is stored in French
+$template->subject->all();                     // ['en' => '...', 'fr' => '...']
+$template->subject = ['fr' => 'Merci'];        // keeps the other languages
+```
+
+Pass `fallback: false` when reading: without it Truchement returns another language's text.
 
 ---
 

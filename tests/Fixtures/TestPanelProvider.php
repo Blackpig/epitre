@@ -5,7 +5,6 @@ namespace BlackpigCreatif\Epitre\Tests\Fixtures;
 use BlackpigCreatif\Epitre\EpitrePlugin;
 use Filament\Panel;
 use Filament\PanelProvider;
-use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 
 class TestPanelProvider extends PanelProvider
 {
@@ -15,7 +14,6 @@ class TestPanelProvider extends PanelProvider
             ->id('test')
             ->path('test')
             ->plugins([
-                SpatieTranslatablePlugin::make()->defaultLocales(['en', 'fr']),
                 EpitrePlugin::make(),
             ]);
     }
