@@ -27,8 +27,14 @@ Translations now use `blackpig-creatif/truchement`. Epitre no longer needs lara-
    - `getTranslation('subject', 'fr', false)` becomes `subject->in('fr', fallback: false)`
    - `getTranslations('subject')` becomes `subject->all()`
    - `setTranslation('subject', 'fr', $text)` becomes `subject = ['fr' => $text]`
-5. If you extended the resource or its pages, remove the lara-zeus `Translatable` traits and `LocaleSwitcher`, and call `->localised()` on any translated field you added. Truchement's `PageLocaleSwitcher` replaces `LocaleSwitcher`.
-6. In tests, fill `data.subject._t.fr` rather than setting `activeLocale`.
+5. Check any code that reads `subject` or `body` from an `EmailTemplate`:
+   - `if ($template->subject)` is always true, even with nothing stored. Use `filled($template->subject)`, or `$template->isCustomised()` for the whole template.
+   - `$template->subject ?? 'Default'` never uses the default. Use `$template->subject->in(fallback: false) ?? 'Default'`.
+   - `toArray()` and `toJson()` return `{"_t": {"en": "..."}}` for these attributes instead of `{"en": "..."}`.
+6. If you extended the resource or its pages, remove the lara-zeus `Translatable` traits and `LocaleSwitcher`, and call `->localised()` on any translated field you added. Truchement's `PageLocaleSwitcher` replaces `LocaleSwitcher`.
+7. In tests, fill `data.subject._t.fr` rather than setting `activeLocale`.
+
+To move the rest of an app off lara-zeus and spatie/laravel-translatable, follow [Truchement's upgrade guide](https://github.com/Blackpig/truchement/blob/main/UPGRADING.md).
 
 ## v3.0.1 - 2026-12-30
 
