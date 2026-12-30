@@ -25,9 +25,10 @@ Translations are handled by [`blackpig-creatif/truchement`](https://github.com/B
 composer require blackpig-creatif/epitre
 ```
 
-Run the migration:
+Publish the migration, then run it:
 
 ```bash
+php artisan vendor:publish --tag="epitre-migrations"
 php artisan migrate
 ```
 
