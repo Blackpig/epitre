@@ -2,6 +2,18 @@
 
 All notable changes to `epitre` will be documented in this file.
 
+## v3.0.0 - Unreleased
+
+### Security
+
+- Token values are now escaped in a stored body. Previously they were inserted as raw HTML, so a value from a public form (a name, for example) could add links or markup to an email sent from your domain.
+
+### Changed
+
+- **Breaking:** a template whose `resolve()` returns HTML must wrap it in `Illuminate\Support\HtmlString`, or the tags show as text. `nl2br(e($value))` can become `$value`: line breaks are converted for you.
+- Tokens are replaced in a single pass, so a value that contains another token is left as it is.
+- `HtmlString` values lose their tags in a subject, and line breaks become spaces.
+
 ## v2.2.0 - 2026-11-05
 
 ### Added

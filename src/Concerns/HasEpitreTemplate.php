@@ -5,8 +5,10 @@ namespace BlackpigCreatif\Epitre\Concerns;
 use BlackpigCreatif\Epitre\Epitre;
 use BlackpigCreatif\Epitre\Models\EmailTemplate;
 use BlackpigCreatif\Epitre\Support\EpitreTemplate;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Support\Str;
 
 trait HasEpitreTemplate
 {
@@ -30,8 +32,8 @@ trait HasEpitreTemplate
         $storedBody = $record?->getTranslation('body', $locale, false);
 
         if ($record && ! empty($storedBody)) {
-            $resolved = $template->resolve($this->epitreData());
-            $html = str_replace(array_keys($resolved), array_values($resolved), $storedBody);
+            // strtr() replaces in one pass, so a value containing a token isn't replaced again.
+            $html = strtr($storedBody, array_map($this->tokenAsHtml(...), $template->resolve($this->epitreData())));
 
             if ($layout = $template->getLayout()) {
                 return new Content(markdown: $layout, with: array_merge($this->epitreData(), ['body' => $html]));
@@ -52,11 +54,29 @@ trait HasEpitreTemplate
         $storedSubject = $record?->getTranslation('subject', $locale, false);
 
         if ($record && ! empty($storedSubject) && $template) {
-            $resolved = $template->resolve($this->epitreData());
-
-            return str_replace(array_keys($resolved), array_values($resolved), $storedSubject);
+            return strtr($storedSubject, array_map($this->tokenAsText(...), $template->resolve($this->epitreData())));
         }
 
         return $template?->defaultSubject() ?? $this->epitreKey;
+    }
+
+    private function tokenAsHtml(mixed $value): string
+    {
+        if ($value instanceof Htmlable) {
+            return $value->toHtml();
+        }
+
+        // Layouts are parsed as Markdown, where a "[" can start a link and a blank line ends the HTML block.
+        return (string) preg_replace('/\R/u', '<br>', str_replace('[', '&#91;', e($value)));
+    }
+
+    // Subjects are plain text.
+    private function tokenAsText(mixed $value): string
+    {
+        $text = $value instanceof Htmlable
+            ? html_entity_decode(strip_tags($value->toHtml()), ENT_QUOTES | ENT_HTML5)
+            : (string) $value;
+
+        return Str::squish($text);
     }
 }

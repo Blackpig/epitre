@@ -2,6 +2,7 @@
 
 use BlackpigCreatif\Epitre\Epitre;
 use BlackpigCreatif\Epitre\Models\EmailTemplate;
+use BlackpigCreatif\Epitre\Tests\Fixtures\TestConfirmationHtmlTokenTemplate;
 use BlackpigCreatif\Epitre\Tests\Fixtures\TestConfirmationMailable;
 use BlackpigCreatif\Epitre\Tests\Fixtures\TestConfirmationMarkdownTemplate;
 use BlackpigCreatif\Epitre\Tests\Fixtures\TestConfirmationTemplate;
@@ -194,4 +195,72 @@ it('prefers a stored subject over the template default subject', function () {
     ]);
 
     expect((new TestConfirmationMailable('Alice', 'Hello'))->envelope()->subject)->toBe('Stored English subject');
+});
+
+// Escaping
+
+function storeEpitreBody(string $body, string $subject = 'Hi'): void
+{
+    EmailTemplate::factory()->create([
+        'key' => 'test.confirmation',
+        'body' => ['en' => $body],
+        'subject' => ['en' => $subject],
+    ]);
+}
+
+it('escapes token values in the body but not the stored HTML', function () {
+    storeEpitreBody('<p>Hello <strong>{name}</strong></p>');
+
+    $content = (new TestConfirmationMailable('<a href="https://evil.test">Alice</a>', 'Hello'))->content();
+
+    expect($content->htmlString)->toBe('<p>Hello <strong>&lt;a href=&quot;https://evil.test&quot;&gt;Alice&lt;/a&gt;</strong></p>');
+});
+
+it('inserts an HtmlString as it is', function () {
+    app()->forgetInstance(Epitre::class);
+    app()->singleton(Epitre::class);
+    app(Epitre::class)->register(TestConfirmationHtmlTokenTemplate::class);
+    storeEpitreBody('<p>{msg}</p>', 'Re: {msg}');
+
+    $mailable = new TestConfirmationMailable('Alice', '<em>Fish &amp; chips</em>');
+
+    expect($mailable->content()->htmlString)->toBe('<p><em>Fish &amp; chips</em></p>')
+        ->and($mailable->envelope()->subject)->toBe('Re: Fish & chips');
+});
+
+it('keeps line breaks in a plain value', function () {
+    storeEpitreBody('<p>{msg}</p>');
+
+    expect((new TestConfirmationMailable('Alice', "One\r\nTwo\nThree"))->content()->htmlString)
+        ->toBe('<p>One<br>Two<br>Three</p>');
+});
+
+it('does not let a value be read as Markdown in a layout', function (string $body, string $name) {
+    View::addLocation(dirname(__DIR__) . '/views');
+    app()->forgetInstance(Epitre::class);
+    app()->singleton(Epitre::class);
+    app(Epitre::class)->register(TestConfirmationWithLayoutTemplate::class);
+    storeEpitreBody($body);
+
+    $html = (new TestConfirmationMailable($name, 'Hello'))->render();
+
+    expect($html)->toContain('Claim your prize')->not->toContain('href="https://evil.test"');
+})->with([
+    'after a blank line' => ['<p>Hello {name}</p>', "Alice\n\n[Claim your prize](https://evil.test)"],
+    'in a body without a block tag' => ['Hello {name}', '[Claim your prize](https://evil.test)'],
+]);
+
+it('does not replace a token inside a value', function () {
+    storeEpitreBody('<p>{name}: {msg}</p>', '{name}');
+
+    $mailable = new TestConfirmationMailable('{msg}', 'Secret');
+
+    expect($mailable->content()->htmlString)->toBe('<p>{msg}: Secret</p>')
+        ->and($mailable->envelope()->subject)->toBe('{msg}');
+});
+
+it('leaves plain text alone in the subject, on one line', function () {
+    storeEpitreBody('<p>Body</p>', 'Hello {name}');
+
+    expect((new TestConfirmationMailable("O'Brien &\r\nSons", 'Hello'))->envelope()->subject)->toBe("Hello O'Brien & Sons");
 });

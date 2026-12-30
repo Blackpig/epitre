@@ -2,6 +2,8 @@
 
 namespace BlackpigCreatif\Epitre\Support;
 
+use Illuminate\Contracts\Support\Htmlable;
+
 abstract class EpitreTemplate
 {
     protected string $key;
@@ -18,7 +20,11 @@ abstract class EpitreTemplate
     /** @var array<string, string> Maps '{token}' => 'Human-readable description' */
     protected array $tokens = [];
 
-    /** @return array<string, string> Maps '{token}' => resolved value */
+    /**
+     * Values are escaped in the body. Return an HtmlString for a value that is already safe HTML.
+     *
+     * @return array<string, string|Htmlable> Maps '{token}' => resolved value
+     */
     abstract public function resolve(array $data): array;
 
     public function getKey(): string
