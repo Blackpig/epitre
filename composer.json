@@ -82,17 +82,5 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true,
-    "repositories": [
-        {
-            "type": "path",
-            "url": "../truchement",
-            "options": {
-                "symlink": true,
-                "versions": {
-                    "blackpig-creatif/truchement": "1.0.0"
-                }
-            }
-        }
-    ]
+    "prefer-stable": true
 }

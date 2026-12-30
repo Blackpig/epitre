@@ -2,7 +2,7 @@
 
 All notable changes to `epitre` will be documented in this file.
 
-## Unreleased (v4.0.0)
+## v4.0.0 - 2026-12-30
 
 Translations now use `blackpig-creatif/truchement`. Epitre no longer needs lara-zeus/spatie-translatable or spatie/laravel-translatable. Stored templates keep their format, so there is no migration.
 
