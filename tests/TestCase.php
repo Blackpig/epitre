@@ -3,6 +3,7 @@
 namespace BlackpigCreatif\Epitre\Tests;
 
 use BlackpigCreatif\Epitre\EpitreServiceProvider;
+use BlackpigCreatif\Epitre\Tests\Fixtures\TestPanelProvider;
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
 use Filament\Actions\ActionsServiceProvider;
@@ -57,6 +58,7 @@ class TestCase extends Orchestra
             SpatieTranslatableServiceProvider::class,
             SupportServiceProvider::class,
             TablesServiceProvider::class,
+            TestPanelProvider::class,
             WidgetsServiceProvider::class,
         ];
 

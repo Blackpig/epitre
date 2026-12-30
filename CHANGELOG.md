@@ -2,6 +2,13 @@
 
 All notable changes to `epitre` will be documented in this file.
 
+## v3.0.1 - 2026-12-30
+
+### Fixed
+
+- A template that had never been customised, or had been reset to its default, couldn't be saved with recent Filament versions. The page returned a 404 and the edit was lost.
+- Edits were lost when the first language had no subject but another language did. The form showed one language under the other's name.
+
 ## v3.0.0 - 2026-12-30
 
 ### Security
